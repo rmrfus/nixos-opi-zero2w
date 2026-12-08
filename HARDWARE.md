@@ -153,9 +153,11 @@ Tested with a USB capture dongle (MS2109) on the connector: the kernel read
 its EDID, set 1920x1080, and the console and the login prompt showed on it.
 Not tested: a real monitor, other modes, HDMI audio.
 
-At boot the first bind of the display pipeline fails with "Couldn't get
-the HDMI PHY", and a later one succeeds. This is a deferred probe, not an
-error.
+The HDMI driver loads from the initrd, so the console shows on HDMI about
+4 s into the boot. Loaded later by udev, it bound about 30 s in, after
+the switch to the root filesystem, and its first bind failed with
+"Couldn't get the HDMI PHY", a deferred probe. Nothing shows before
+Linux: U-Boot has no display driver for the H616.
 
 ## GPU and video
 

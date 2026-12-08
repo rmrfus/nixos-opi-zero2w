@@ -41,6 +41,16 @@ in
       ]
     ];
 
+    # The rest of the display pipeline is built in, and the HDMI driver
+    # comes from the initrd: the console then shows on HDMI a few seconds
+    # into the boot, not after the switch to the root filesystem, which is
+    # about 30 s into a boot from SD. Nothing shows before Linux: U-Boot has
+    # no display driver for the H616 (in 2026.04, VIDEO_DE2 covers the H3,
+    # H5 and A64 only). The connector node in ../dts/hdmi.dtso does not
+    # need its driver in the initrd too: fw_devlink finds the cycle between
+    # it and the HDMI controller and does not make one wait for the other.
+    boot.initrd.kernelModules = [ "sun8i-drm-hdmi" ];
+
     hardware.deviceTree.overlays = [
       {
         name = "hdmi";
