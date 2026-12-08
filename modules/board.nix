@@ -1,0 +1,61 @@
+# The board itself: the kernel, the device tree, CPU frequency scaling and
+# a fix for the CPU supply. Nothing here patches the kernel, so with the
+# expansion board and the Wi-Fi both off and a native build, the kernel
+# comes from the binary cache.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.hardware.orangepi-zero2w;
+in
+{
+  # 6.18 is the LTS series the patches in ../patches are taken from.
+  boot.kernelPackages = lib.mkDefault (pkgs.linuxPackagesFor cfg.buildPackages.linux_6_18);
+
+  hardware.deviceTree = {
+    # U-Boot's fdtfile for this board; set so extlinux.conf names it
+    # instead of relying on FDTDIR lookup.
+    name = "allwinner/sun50i-h618-orangepi-zero2w.dtb";
+    filter = "sun50i-h618-orangepi-zero2w.dtb";
+    overlays = [
+      {
+        # The CPU supply, dcdc2 of the AXP313A PMIC, has no ramp rate: its
+        # driver gives none and the board dts sets none. So on a step up the
+        # regulator core does not wait for the voltage to rise before
+        # cpufreq raises the clock. Wi-Fi traffic is bursty load that moves
+        # the cores between the lowest and the highest OPP (0.9 and 1.1 V)
+        # all the time, and under it the board crashed after a few hundred
+        # MB: oopses with register contents that made no sense, a worker
+        # left with a preempt count of -1, hard lockups. With the rate below,
+        # 200 uV/us, the value the vendor's Android dts gives dcdc2, 11 GB
+        # went through in both directions without a fault, over 270,000
+        # frequency changes (2026-12-07). The mechanism is not fully known:
+        # stress-ng with the clock cycled 480 <-> 1416 MHz, without Wi-Fi
+        # traffic, never failed even before this change.
+        name = "vdd-cpu-ramp";
+        dtsText = ''
+          /dts-v1/;
+          /plugin/;
+
+          / {
+            compatible = "xunlong,orangepi-zero2w";
+          };
+
+          &reg_dcdc2 {
+            regulator-ramp-delay = <200>;
+          };
+        '';
+      }
+    ];
+  };
+
+  # CPU frequency scaling. The board dts carries the OPP table and the CPU
+  # supply, but this driver, which reads the speed bin from the SID and
+  # starts cpufreq-dt, matches on the machine compatible rather than a DT
+  # node, so udev never loads it. Without it the cores stay at whatever
+  # U-Boot set.
+  boot.kernelModules = [ "sun50i-cpufreq-nvmem" ];
+}

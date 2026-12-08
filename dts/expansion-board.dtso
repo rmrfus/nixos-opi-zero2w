@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Orange Pi Zero 2W with its expansion board (the one on the 24-pin FPC):
+ * 100M Ethernet, the two USB-A ports, the RJ45 LEDs, the IR receiver and
+ * the two LRADC keys. Applied by hardware.deviceTree onto mainline
+ * sun50i-h618-orangepi-zero2w.dtb.
+ *
+ * The Ethernet part is the board-level half of Armbian's
+ * 0302-arm64-dts-sun50i-h618-orangepi-zero2w-add-emac-sound.patch
+ * (sunxi-6.18). The nodes it points at (emac1, mdio1, rmii_pins, pwm, pwm5,
+ * pwm5_pin) come from the SoC-level patches in ../patches; without them this
+ * overlay fails to apply at build. The signals on the FPC, and what the
+ * expansion board does with each, are in Orange Pi's schematics (Zero 2W
+ * sheet 5, ZERO_2W_24PIN_EXTEND_SCH V1.0).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/clock/sun50i-h616-ccu.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/linux-event-codes.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	compatible = "xunlong,orangepi-zero2w";
+};
+
+/*
+ * The AC300 PHY sits on its own die inside the H618 package and takes its
+ * clock from PWM5 (PA12). clk_bypass_output makes the channel pass OSC24M
+ * straight through, which is the 24 MHz the PHY driver selects; the period
+ * and clock-frequency below are Armbian's and do not describe that output.
+ */
+&{/} {
+	ac300_pwm_clk: ac300-clk {
+		compatible = "pwm-clock";
+		#clock-cells = <0>;
+		pwms = <&pwm 5 500 0>;
+		clock-frequency = <2000000>;
+	};
+};
+
+&pwm {
+	status = "okay";
+};
+
+&pwm5 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pwm5_pin>;
+	clk_bypass_output = <0x1>;
+	status = "okay";
+};
+
+/* Per-chip bias calibration for the PHY, read by the AC300 driver. */
+&sid {
+	ephy_calibration: ephy-calibration@2c {
+		reg = <0x2c 0x2>;
+	};
+};
+
+&emac1 {
+	compatible = "allwinner,sun50i-h616-internal-emac";
+	pinctrl-names = "default";
+	pinctrl-0 = <&rmii_pins>;
+	phy-mode = "rmii";
+	phy-handle = <&ac300_ephy>;
+	phy-supply = <&reg_dldo1>;
+	allwinner,rx-delay-ps = <3100>;
+	allwinner,tx-delay-ps = <700>;
+	status = "okay";
+
+	mdio-mux {
+		compatible = "allwinner,sun8i-h3-mdio-mux";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		mdio-parent-bus = <&mdio1>;
+
+		mdio@1 {
+			compatible = "allwinner,sun8i-h3-mdio-internal";
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			ac300_ephy: ethernet-phy@0 {
+				compatible = "ethernet-phy-id0044.1400",
+					     "allwinner,sun50i-h618-ac300-ephy",
+					     "ethernet-phy-ieee802.3-c22";
+				reg = <0>;
+				clocks = <&ccu CLK_EMAC_25M>, <&ac300_pwm_clk>;
+				clock-names = "ephy", "pwm";
+				nvmem-cells = <&ephy_calibration>;
+				nvmem-cell-names = "calibration";
+			};
+		};
+	};
+};
+
+/* USB 2 and 3 go out on the FPC; the expansion board's two USB-A ports. */
+&ehci2 {
+	status = "okay";
+};
+
+&ohci2 {
+	status = "okay";
+};
+
+&ehci3 {
+	status = "okay";
+};
+
+&ohci3 {
+	status = "okay";
+};
+
+/*
+ * The rest of the expansion board. Line out needs nothing here: mainline's
+ * board dts already enables the codec. TV-out has no mainline driver. The
+ * PWR_ON key goes to the PMIC's PWRON pin. While the board runs, a short
+ * press is an AXP313A interrupt that axp20x-pek turns into KEY_POWER (with
+ * ../patches/input-axp20x-pek-add-axp313a.patch), and logind powers off;
+ * TF-A then switches the PMIC off. While it is off, holding the key for
+ * about a second powers it on; a shorter press does nothing (2026-12-07).
+ * Off is not unpowered: the PMIC switches only the SoC, DRAM, 1.8 V and
+ * VCC-IO rails. VDD33 (SD card, Wi-Fi, header 3.3 V) comes from a separate
+ * buck enabled straight from 5 V, and the USB ports' VBUS is 5 V, so both
+ * red LEDs (on VDD33 on the Zero 2W, on 5 V here) stay lit (Orange Pi's
+ * schematics: Zero 2W sheet 4 and 6, the expansion board's sheet 1).
+ */
+
+/*
+ * RJ45 LEDs, plain GPIOs (not PHY outputs); modules/expansion-board.nix ties
+ * them to eth0.
+ */
+&{/leds} {
+	led-lan-link {
+		function = LED_FUNCTION_LAN;
+		color = <LED_COLOR_ID_GREEN>;
+		gpios = <&pio 2 15 GPIO_ACTIVE_HIGH>; /* PC15 */
+		default-state = "off";
+	};
+
+	led-lan-activity {
+		function = LED_FUNCTION_LAN;
+		color = <LED_COLOR_ID_YELLOW>;
+		gpios = <&pio 2 16 GPIO_ACTIVE_HIGH>; /* PC16 */
+		default-state = "off";
+	};
+};
+
+/* IRM-3638 receiver on PH10, the SoC's IR_RX pin. */
+&ir {
+	status = "okay";
+};
+
+/*
+ * KEY1 and KEY2 on a resistor ladder into LRADC. The voltages are the ones
+ * in Armbian's sun50i-h616-keys overlay; the driver picks the nearest one.
+ * Which key is which was checked by pressing them (2026-12-07).
+ */
+&lradc {
+	vref-supply = <&reg_aldo1>;
+	status = "okay";
+
+	button-500 {
+		label = "KEY1";
+		linux,code = <KEY_PROG1>;
+		channel = <0>;
+		voltage = <500000>;
+	};
+
+	button-800 {
+		label = "KEY2";
+		linux,code = <KEY_PROG2>;
+		channel = <0>;
+		voltage = <800000>;
+	};
+};

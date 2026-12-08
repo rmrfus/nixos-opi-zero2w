@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * The Zero 2W's onboard Wi-Fi, a UWE5622 (AW859A) on mmc1 over SDIO.
+ * Mainline's board dts leaves mmc1 disabled. These are the Wi-Fi nodes of
+ * Armbian's 0302-arm64-dts-sun50i-h618-orangepi-zero2w-add-emac-sound.patch
+ * (sunxi-6.18), whose Ethernet half is in expansion-board.dtso. The driver
+ * itself is out of tree, see pkgs/uwe5622.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	compatible = "xunlong,orangepi-zero2w";
+};
+
+&{/} {
+	/* Always-on 1.8 V supply for the Wi-Fi and Bluetooth I/O. */
+	reg_vcc_wifi_io: vcc-wifi-io {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-wifi-io";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		vin-supply = <&reg_vcc3v3>;
+	};
+
+	/* The radio's 32 kHz clock comes from the RTC, its reset is PG18. */
+	wifi_pwrseq: wifi-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		clocks = <&rtc 1>;
+		clock-names = "osc32k-out";
+		reset-gpios = <&pio 6 18 GPIO_ACTIVE_LOW>;
+		post-power-on-delay-ms = <200>;
+	};
+};
+
+&mmc1 {
+	vmmc-supply = <&reg_vcc3v3>;
+	vqmmc-supply = <&reg_vcc_wifi_io>;
+	mmc-pwrseq = <&wifi_pwrseq>;
+	bus-width = <4>;
+	non-removable;
+	mmc-ddr-1_8v;
+	status = "okay";
+};

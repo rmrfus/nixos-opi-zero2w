@@ -1,0 +1,39 @@
+From 1cae62824eb82464bccdbebccfa19f03012e74d6 Mon Sep 17 00:00:00 2001
+From: Ivan Grynov <rmrf@x123.net>
+Date: Mon, 7 Dec 2026 14:10:28 -0800
+Subject: [PATCH 2/2] wireless: uwe5622: do not read the loopcheck state if the
+ probe failed
+
+marlin_probe() allocates the loopcheck state (mdbg_proc) in proc_fs_init().
+If marlin_probe() fails or does not run, mdbg_proc stays NULL. For example,
+this occurs if the device tree has no WCN node. The sprdwl_ng probe then
+calls start_marlin(), and get_loopcheck_status() reads
+mdbg_proc->fail_count. This causes a NULL pointer dereference in the
+kernel.
+
+Return -ENODEV if mdbg_proc is NULL. start_marlin() then returns an error,
+and the sprdwl_ng probe stops with -ENODEV.
+
+This change comes from the uwe5622-null-safe-loopcheck patch in
+https://github.com/invaliddayta/nixos-orangepi-zero2w.
+---
+ unisocwcn/platform/wcn_procfs.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/unisocwcn/platform/wcn_procfs.c b/unisocwcn/platform/wcn_procfs.c
+index 550fc0e..4998d3e 100644
+--- a/unisocwcn/platform/wcn_procfs.c
++++ b/unisocwcn/platform/wcn_procfs.c
+@@ -1246,6 +1246,9 @@ void proc_fs_exit(void)
+ 
+ int get_loopcheck_status(void)
+ {
++	/* mdbg_proc is NULL if marlin_probe() failed or did not run. */
++	if (!mdbg_proc)
++		return -ENODEV;
+ 	return mdbg_proc->fail_count;
+ }
+ 
+-- 
+2.54.0
+
