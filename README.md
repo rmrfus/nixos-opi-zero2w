@@ -119,8 +119,11 @@ zstdcat result/sd-image/*.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=
 On x86_64, this cross-compiles the kernel and needs aarch64 emulation or an
 aarch64 builder (see [Builds](#builds)); on aarch64, it builds natively.
 
-Log in as `nixos` on a local console: the serial console (UART0, 115200
-baud) or a screen and a keyboard. The password is empty there, and `nixos`
+Log in as `nixos` on the serial console (UART0, 115200 baud). The image
+does not enable HDMI: for a screen and a keyboard, set
+`hardware.orangepi-zero2w.hdmi.enable = true;` in
+[examples/minimal.nix](examples/minimal.nix) and build the image from a
+clone, as below. On a local console the password is empty, and `nixos`
 can use sudo with no password, so set a password at the first login. sshd
 does not accept the empty password. To log in over ssh from the first boot,
 clone this repository, add your key to

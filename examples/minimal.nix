@@ -2,9 +2,10 @@
 # flake's sd-image packages build. Copy it as a starting point.
 #
 # Log in as nixos on a local console (UART0, the 3-pin debug header, at
-# 115200 baud, or a screen and a keyboard): the password is empty there, and
-# sudo needs none, so set a password at the first login. sshd refuses empty
-# passwords: for ssh, add a key below or set a password first.
+# 115200 baud; a screen and a keyboard only with
+# hardware.orangepi-zero2w.hdmi.enable = true): the password is empty there,
+# and sudo needs none, so set a password at the first login. sshd refuses
+# empty passwords: for ssh, add a key below or set a password first.
 {
   hardware.orangepi-zero2w.expansionBoard.enable = true;
 
