@@ -13,6 +13,7 @@ The board runs mainline Linux 6.18 from nixpkgs. These modules add:
 - a fix for the CPU supply that stops random crashes under load;
 - a cooling map that slows the CPU down above 85 °C, which mainline
   lacks;
+- line out with its DAC unmuted, which PipeWire does not do;
 - HDMI, which mainline does not support on the H616, as an option;
 - the power key, U-Boot and an SD card image.
 

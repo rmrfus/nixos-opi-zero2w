@@ -35,7 +35,12 @@
 # The board-level half (EMAC1 on, the PHY under its MDIO mux, PWM5 in clock
 # bypass, USB 2 and 3 on, the LEDs, LRADC keys and IR) is
 # ../dts/expansion-board.dtso.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.hardware.orangepi-zero2w;
 
@@ -81,6 +86,19 @@ in
         dtsFile = ../dts/expansion-board.dtso;
       }
     ];
+
+    # Line out. The codec comes up with its DAC muted, and nothing unmutes
+    # it: PipeWire, through the codec's UCM profile in alsa-ucm-conf, sets
+    # only the Line Out control. With the DAC muted, DAPM finds no path to
+    # an output and keeps the DAC off, so playback stops after the first
+    # few frames and the write fails with EIO after a timeout. A browser
+    # then shows a video frozen at its first frame, because the audio clock
+    # it follows never moves. hardware.alsa without PipeWire unmutes it on
+    # its own: its alsactl restore falls back to alsactl init when there is
+    # no saved state.
+    services.udev.extraRules = ''
+      ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", KERNELS=="5096000.codec", RUN+="${pkgs.alsa-utils}/bin/amixer -q -c %n cset name='DAC Playback Switch' on"
+    '';
 
     # The netdev LED trigger, which nothing loads on demand.
     boot.kernelModules = [ "ledtrig-netdev" ];

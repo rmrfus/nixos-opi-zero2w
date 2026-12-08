@@ -58,6 +58,21 @@ VDD33 (sheet 6), the one on the expansion board is on 5 V.
 A resistor ladder into the LRADC. KEY1 sends `KEY_PROG1`, KEY2 sends
 `KEY_PROG2`. Nothing is bound to them.
 
+## Line out
+
+The codec comes up with its DAC muted. PipeWire sets only the Line Out
+control, through the codec's UCM profile in alsa-ucm-conf. While the DAC
+is muted, the kernel keeps it powered down: playback stops after the
+first few frames, and the write fails with EIO. A browser then shows a
+video frozen at its first frame, because the audio clock it follows does
+not move. The expansion board module unmutes the DAC with a udev rule
+when the card appears. `hardware.alsa` without PipeWire unmuted it as
+well, from its `alsactl restore` at boot.
+
+Tested with PipeWire: after a boot, a test tone played on headphones on
+the line out with no manual step, and a YouTube video played with its
+sound.
+
 ## Wi-Fi
 
 The UWE5622 has no mainline driver. This flake builds Armbian's port of the
