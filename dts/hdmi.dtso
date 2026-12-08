@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * The Zero 2W's mini-HDMI connector (type C), on the display pipeline that
+ * ../patches/hdmi adds to the H616 dtsi. Armbian's patch that turns HDMI on
+ * for other H616 boards (0042) leaves this one out; these are the same
+ * nodes it gives the Orange Pi Zero 3. VCC18-HDMI, the HDMI PHY's 1.8 V
+ * supply, is ALDO1 of the AXP313A on both boards.
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "xunlong,orangepi-zero2w";
+};
+
+&{/} {
+	connector {
+		compatible = "hdmi-connector";
+		type = "c";
+
+		port {
+			hdmi_con_in: endpoint {
+				remote-endpoint = <&hdmi_out_con>;
+			};
+		};
+	};
+};
+
+&de {
+	status = "okay";
+};
+
+&hdmi {
+	hvcc-supply = <&reg_aldo1>;
+	status = "okay";
+};
+
+&hdmi_out {
+	hdmi_out_con: endpoint {
+		remote-endpoint = <&hdmi_con_in>;
+	};
+};

@@ -110,6 +110,22 @@ clock cycled between 480 and 1416 MHz, without Wi-Fi traffic, never failed,
 even before the fix. This probably applies to all H618 boards with an
 AXP313A.
 
+## HDMI
+
+Mainline 6.18 has no display pipeline for the H616. `hdmi.enable` adds
+Jernej Skrabec's series for it, as Armbian carries it, and an overlay that
+connects the board's mini-HDMI connector (see
+[modules/hdmi.nix](modules/hdmi.nix)). The HDMI PHY's 1.8 V supply is ALDO1
+of the AXP313A, as on the Orange Pi Zero 3.
+
+Tested with a USB capture dongle (MS2109) on the connector: the kernel read
+its EDID, set 1920x1080, and the console and the login prompt showed on it.
+Not tested: a real monitor, other modes, HDMI audio, video decode.
+
+At boot the first bind of the display pipeline fails with "Couldn't get
+the HDMI PHY", and a later one succeeds. This is a deferred probe, not an
+error.
+
 ## Known issues
 
 - **Ethernet link drops.** In one day, the link went down twice, for 1 to
@@ -120,8 +136,8 @@ AXP313A.
 - **Watchdog reset.** Once, after a hard lockup (before the CPU supply
   fix), the watchdog reset did not reset the board. Only a power cycle
   brought it back.
-- **Not done:** Bluetooth (not built), HDMI and video decode (not tested),
-  TV-out (no mainline driver).
+- **Not done:** Bluetooth (not built), video decode (not tested), TV-out
+  (no mainline driver).
 
 [support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
 [pr41]: https://github.com/armbian/uwe5622/pull/41

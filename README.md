@@ -10,6 +10,7 @@ The board runs mainline Linux 6.18 from nixpkgs. These modules add:
   Ethernet, which mainline does not support;
 - the onboard UWE5622 Wi-Fi, on Armbian's out-of-tree driver;
 - a fix for the CPU supply that stops random crashes under load;
+- HDMI, which mainline does not support on the H616, as an option;
 - the power key, U-Boot and an SD card image.
 
 ## Status
@@ -29,7 +30,8 @@ lock can carry a later 6.18 release.
 | Wi-Fi (UWE5622)           | works on 5 GHz; 2.4 GHz not tested                         |
 | CPU frequency scaling     | works                                                      |
 | Bluetooth (UWE5622)       | not built                                                  |
-| HDMI, video decode        | not tested                                                 |
+| HDMI                      | works at 1920x1080, with `hdmi.enable`; audio not tested   |
+| Video decode              | not tested                                                 |
 | TV-out (expansion)        | no mainline driver                                         |
 
 [HARDWARE.md](HARDWARE.md) tells how each part was tested, and lists the
@@ -77,10 +79,12 @@ card image needs: U-Boot and the generic aarch64 image layout. Use
 | ------------------------------------------------ | ------- | ---------------------------------------------------------- |
 | `hardware.orangepi-zero2w.expansionBoard.enable` | `false` | The expansion board on the FPC                             |
 | `hardware.orangepi-zero2w.wifi.enable`           | `true`  | The onboard Wi-Fi                                          |
+| `hardware.orangepi-zero2w.hdmi.enable`           | `false` | HDMI on the mini-HDMI connector                            |
 | `hardware.orangepi-zero2w.kernelBuildPlatform`   | `null`  | Where to build the kernel and U-Boot; `null` is native     |
 
 The expansion board is off by default, because its LED outputs are pins
-that are free on a bare board.
+that are free on a bare board. HDMI is off by default, because it adds 42
+kernel patches.
 
 ### Builds
 
