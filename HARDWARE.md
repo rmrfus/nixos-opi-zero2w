@@ -145,9 +145,15 @@ address is derived, with the lowest bit flipped so that the two differ.
 Tested: hci0 comes up at boot with the address from the chip ID. A 20 s
 scan found 33 devices, BLE sensors among them, while the Wi-Fi stayed
 connected. A connection to one of the sensors read its GATT services, and
-another computer's L2CAP echo over BR/EDR got 10 replies out of 10. Not
-tested: pairing, audio, throughput, Wi-Fi and Bluetooth under load
-together.
+another computer's L2CAP echo over BR/EDR got 10 replies out of 10.
+
+A laptop paired with the board and bonded (Secure Simple Pairing, Just
+Works) in 7 of 8 attempts; the other attempt ended in an authentication
+timeout, which did not occur again. Over the encrypted link, L2CAP data
+(l2test) went at 1.2 Mbit/s in each direction, and TCP over PAN, to
+BlueZ's NAP server on the board, at 0.85 Mbit/s. TCP in both directions
+over the 5 GHz Wi-Fi and over PAN at the same time slowed neither link,
+and the board stayed up. Not tested: audio.
 
 ## Reboot after a kernel panic
 
