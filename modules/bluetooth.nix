@@ -1,6 +1,7 @@
 # The onboard Bluetooth: the BT core of the UWE5622, behind the same SDIO
 # transport as the Wi-Fi. sprdbt_tty (../pkgs/uwe5622) exposes it as
-# /dev/ttyBT0, an H:4 UART; BlueZ's btattach turns that into hci0.
+# /dev/ttyBT0, an H:4 UART; BlueZ's btattach turns that into hci0. The
+# unit uwe5622-bt-load loads the driver, with this board's address.
 #
 # The core starts powered off behind an rfkill switch. Unblocking it powers
 # the core and runs the driver's vendor initialisation, which sends the
@@ -61,6 +62,35 @@ let
     echo "no rfkill switch named bluetooth" >&2
     exit 1
   '';
+
+  # The PSKEY file gives every board the same address, and the driver takes
+  # another one only as a module parameter. Derive it from the SoC's chip
+  # ID the way the expansion board's Ethernet MAC is derived
+  # (patches/drv-net-stmmac-dwmac-sun8i-add-h616-internal-phy.patch): 0x02,
+  # then the 16 bytes of the chip ID folded into five by XOR. The lowest
+  # bit of the last byte is flipped, so that the two differ.
+  load = pkgs.writeShellScript "uwe5622-bt-load" ''
+    set -euo pipefail
+    read -ra b < <(${pkgs.coreutils}/bin/od -A n -t u1 -N 16 /sys/bus/nvmem/devices/sunxi-sid0/nvmem) || true
+    any=0
+    for x in "''${b[@]}"; do any=$(( any | x )); done
+    if (( ''${#b[@]} != 16 || any == 0 )); then
+      echo "cannot read the chip ID from sunxi-sid0" >&2
+      exit 1
+    fi
+    addr=$(printf '02:%02x:%02x:%02x:%02x:%02x' \
+      $(( b[0] ^ b[1] ^ b[2] )) $(( b[3] ^ b[4] ^ b[5] )) \
+      $(( b[6] ^ b[7] ^ b[8] )) $(( b[9] ^ b[10] ^ b[11] )) \
+      $(( b[12] ^ b[13] ^ b[14] ^ b[15] ^ 1 )))
+    # modprobe does nothing, and succeeds, when the module is loaded.
+    if [[ -d /sys/module/sprdbt_tty ]]; then
+      cur=$(< /sys/module/sprdbt_tty/parameters/bdaddr)
+      [[ $cur == "$addr" ]] && exit 0
+      echo "sprdbt_tty is loaded with bdaddr=$cur; reboot to load it with $addr" >&2
+      exit 1
+    fi
+    exec ${pkgs.kmod}/bin/modprobe sprdbt_tty bdaddr="$addr"
+  '';
 in
 {
   config = lib.mkIf cfg.bluetooth.enable {
@@ -86,8 +116,20 @@ in
         ];
 
     hardware.firmware = [ firmware ];
-    boot.kernelModules = [ "sprdbt_tty" ];
     hardware.bluetooth.enable = lib.mkDefault true;
+
+    # Loads the driver with the address above. A plain `modprobe sprdbt_tty`
+    # gives the PSKEY file's address instead.
+    systemd.services.uwe5622-bt-load = {
+      description = "Load the UWE5622 Bluetooth driver with this board's address";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "systemd-modules-load.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = load;
+      };
+    };
 
     # Started by udev when the core's rfkill switch appears, which the
     # driver creates after ttyBT0, and stopped when ttyBT0 goes.

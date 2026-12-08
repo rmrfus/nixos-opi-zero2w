@@ -138,12 +138,16 @@ The firmware rejects the default link policy that the kernel derives from
 its features, and the kernel would then stop setting up hci0. Two patches
 from Armbian's kernel series let the setup go on.
 
-Every board has the same address, 6D:6D:8E:8E:8F:8F, which comes from the
-PSKEY file.
+The PSKEY file gives every board the same address, 6D:6D:8E:8E:8F:8F. The
+module derives one from the SoC's chip ID instead, the way the Ethernet MAC
+address is derived, with the lowest bit flipped so that the two differ.
 
-Tested: hci0 comes up at boot, and a 20 s scan found 33 devices, BLE
-sensors among them, while the Wi-Fi stayed connected. Not tested: pairing,
-connections, audio, Wi-Fi and Bluetooth under load together.
+Tested: hci0 comes up at boot with the address from the chip ID. A 20 s
+scan found 33 devices, BLE sensors among them, while the Wi-Fi stayed
+connected. A connection to one of the sensors read its GATT services, and
+another computer's L2CAP echo over BR/EDR got 10 replies out of 10. Not
+tested: pairing, audio, throughput, Wi-Fi and Bluetooth under load
+together.
 
 ## Known issues
 
