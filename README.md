@@ -122,6 +122,21 @@ clone this repository, add your key to
 [examples/minimal.nix](examples/minimal.nix), and build the image from the
 clone with `nix build .#sd-image`.
 
+### Updating U-Boot
+
+nixos-rebuild does not write U-Boot: a card keeps the one its image had.
+To give it a newer one, build U-Boot and write it on the board, where the
+card is /dev/mmcblk0:
+
+```sh
+nix build github:rmrfus/nixos-opi-zero2w#u-boot
+sudo dd if=result/u-boot-sunxi-with-spl.bin of=/dev/mmcblk0 bs=1024 seek=8 conv=fsync,notrunc
+```
+
+It goes 8 KiB into the card, before the first partition. A card with a
+broken U-Boot does not boot, so keep a way to write the card from another
+computer.
+
 ## License
 
 The Nix code and the documentation are under the [MIT license](LICENSE).

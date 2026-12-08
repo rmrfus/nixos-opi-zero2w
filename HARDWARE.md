@@ -149,6 +149,23 @@ another computer's L2CAP echo over BR/EDR got 10 replies out of 10. Not
 tested: pairing, audio, throughput, Wi-Fi and Bluetooth under load
 together.
 
+## Reboot after a kernel panic
+
+Twice, with systemd's runtime watchdog on and `kernel.panic` set, the
+reboot after a panic did not reset the board: TF-A printed `PANIC at PC`
+and the board stayed down until a power cycle. An ordinary reboot worked.
+Linux stops the watchdog before an ordinary reboot, but not before a panic
+reboot, and TF-A's reset shortened the interval of the running watchdog
+without restarting its counter, so the watchdog never fired. Writing
+TF-A's values to a running watchdog by hand reproduced it.
+
+The U-Boot of this flake carries a TF-A patch that restarts the counter
+([pkgs/tf-a-watchdog-reload.patch](pkgs/tf-a-watchdog-reload.patch)).
+Tested: with the runtime watchdog on, a crash from `echo c >
+/proc/sysrq-trigger` with `kernel.panic = 10` rebooted the board. A card
+made before the patch keeps the old U-Boot until you write the new one
+(see [Updating U-Boot](README.md#updating-u-boot)).
+
 ## Known issues
 
 - **Ethernet link drops.** In one day, the link went down twice, for 1 to
@@ -156,14 +173,6 @@ together.
   There were no CRC or frame errors on either side. Mechanical contact and
   EEE (the AC300 does not support it) are not the cause, and the PHY driver
   does not reset the PHY at run time. The cause is not known.
-- **Reboot after a kernel panic.** Twice, with systemd's runtime watchdog
-  on and `kernel.panic` set, the reboot after a panic did not reset the
-  board: TF-A printed `PANIC at PC` and the board stayed down until a power
-  cycle. An ordinary reboot works. Linux stops the watchdog before an
-  ordinary reboot, but not before a panic reboot, and TF-A's reset
-  shortens the interval of the running watchdog without restarting its
-  counter, so the watchdog never fires. A test that wrote TF-A's values to
-  a running watchdog confirmed this. Not fixed yet.
 - **Not done:** video decode (not tested), TV-out (no mainline driver).
 
 [support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html

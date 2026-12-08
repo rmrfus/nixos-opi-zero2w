@@ -1,0 +1,35 @@
+From 759d5a8dfaa9212b9c3cda843b3e7a7e9e51adb4 Mon Sep 17 00:00:00 2001
+From: Ivan Grynov <rmrf@x123.net>
+Date: Tue, 8 Dec 2026 07:07:47 -0800
+Subject: [PATCH] fix(allwinner): restart the watchdog counter on system reset
+
+sunxi_system_reset() sets the watchdog to its shortest timeout, 0.5 s,
+and enables it, but does not restart its counter. Before an ordinary
+reboot the kernel stops the watchdog, and the count starts from zero.
+Before a panic reboot it does not: with systemd's runtime watchdog at
+16 s, the count can already be past 0.5 s. The watchdog then does not
+fire, and the reset fails with a panic after 1 s.
+
+Write the restart key to the control register after enabling the
+watchdog.
+---
+ plat/allwinner/common/sunxi_native_pm.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/plat/allwinner/common/sunxi_native_pm.c b/plat/allwinner/common/sunxi_native_pm.c
+index 28abd3c..018bd5d 100644
+--- a/plat/allwinner/common/sunxi_native_pm.c
++++ b/plat/allwinner/common/sunxi_native_pm.c
+@@ -58,6 +58,12 @@ static void __dead2 sunxi_system_reset(void)
+ 	mmio_write_32(SUNXI_WDOG0_CFG_REG, 1);
+ 	/* Enable the watchdog with the shortest timeout (0.5 seconds) */
+ 	mmio_write_32(SUNXI_WDOG0_MODE_REG, (0 << 4) | 1);
++	/*
++	 * Restart the counter. The kernel can leave the watchdog running, as
++	 * on a panic reboot; a counter already past the new timeout would
++	 * then not reset the system.
++	 */
++	mmio_write_32(SUNXI_WDOG0_CTRL_REG, (0xa57 << 1) | 1);
+ 	/* Wait for twice the watchdog timeout before panicking */
+ 	mdelay(1000);
+ 
