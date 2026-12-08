@@ -54,12 +54,13 @@ in
         # no cooling map, so nothing ever slows the CPU down: the trips only
         # make the kernel poll the sensor more often, and the next
         # protection is the shutdown at 110 degC. Under four threads of
-        # video decode the board reached 81 degC at 1416 MHz, and the CPU's
-        # cooling device stayed at state 0 (2026-12-08). This moves the
-        # 70 degC trip to 85 degC and maps it to the CPUs, so cpufreq lowers
-        # the clock above it. 85 degC is the value mainline uses for the H6,
-        # which has the same cores and the same sensor, and the value
-        # Armbian uses for the H616 (armbian/build#11311).
+        # video decode the board, with a small heatsink, reached 81 degC at
+        # 1416 MHz, and the CPU's cooling device stayed at state 0
+        # (2026-12-08). This moves the 70 degC trip to 85 degC and maps it
+        # to the CPUs, so cpufreq lowers the clock above it. 85 degC is the
+        # value mainline uses for the H6, which has the same cores and the
+        # same sensor, and the value Armbian uses for the H616
+        # (armbian/build#11311).
         name = "cpu-cooling";
         dtsText = ''
           /dts-v1/;

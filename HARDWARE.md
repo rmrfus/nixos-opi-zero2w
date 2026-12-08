@@ -130,8 +130,8 @@ AXP313A.
 Mainline's H616 device tree gives the CPU's thermal zone two passive
 trips, at 60 and 70 °C, and no cooling map. So nothing slows the CPU down
 when it gets hot, and the next protection is the shutdown at 110 °C.
-Under four threads of video decode, the board reached 81 °C at 1416 MHz,
-and the CPU's cooling device stayed at state 0. The `cpu-cooling` overlay
+Under four threads of video decode, the board with a small heatsink
+reached 81 °C at 1416 MHz, and the CPU's cooling device stayed at state 0. The `cpu-cooling` overlay
 in [modules/board.nix](modules/board.nix) moves the 70 °C trip to 85 °C
 and maps it to the CPUs, as mainline does for the H6 and Armbian does for
 the H616.
@@ -140,6 +140,14 @@ Tested with the trip lowered to 70 °C at run time (the trip temperatures
 are writable in sysfs): under four threads of x264 encoding, the cooling
 device went between states 1 and 3 of 7, the clock between 1104 and
 1320 MHz, and the temperature stayed between 72 and 76 °C.
+
+Under ten minutes of four-thread x264 encoding, the CPU levelled off at
+80 to 82 °C with a small heatsink, 66 to 68 °C with a larger one, and 54
+to 55 °C with the larger one and a fan blowing from the side. None of
+them reached the trip, and the clock stayed at 1416 MHz. Video decoded
+as fast at 54 °C as at 80 °C (H.264 at 1080p: 36 and 37 frames per
+second), so the speeds in [GPU and video](#gpu-and-video) are the limit
+of the CPU, not of its cooling.
 
 ## HDMI
 
