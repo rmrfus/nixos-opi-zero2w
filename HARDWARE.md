@@ -152,9 +152,14 @@ connections, audio, Wi-Fi and Bluetooth under load together.
   There were no CRC or frame errors on either side. Mechanical contact and
   EEE (the AC300 does not support it) are not the cause, and the PHY driver
   does not reset the PHY at run time. The cause is not known.
-- **Watchdog reset.** Once, after a hard lockup (before the CPU supply
-  fix), the watchdog reset did not reset the board. Only a power cycle
-  brought it back.
+- **Reboot after a kernel panic.** Twice, with systemd's runtime watchdog
+  on and `kernel.panic` set, the reboot after a panic did not reset the
+  board: TF-A printed `PANIC at PC` and the board stayed down until a power
+  cycle. An ordinary reboot works. Linux stops the watchdog before an
+  ordinary reboot, but not before a panic reboot, and TF-A's reset
+  shortens the interval of the running watchdog without restarting its
+  counter, so the watchdog never fires. A test that wrote TF-A's values to
+  a running watchdog confirmed this. Not fixed yet.
 - **Not done:** video decode (not tested), TV-out (no mainline driver).
 
 [support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
