@@ -58,4 +58,13 @@ in
   # node, so udev never loads it. Without it the cores stay at whatever
   # U-Boot set.
   boot.kernelModules = [ "sun50i-cpufreq-nvmem" ];
+
+  # The GPU sits in a power domain of the PRCM, and the domain's driver,
+  # sun50i-h6-prcm-ppu, is a module. udev loads it and panfrost together
+  # after the switch to the root filesystem, about 30 s into a boot from SD,
+  # when the kernel's deferred-probe timeout has run out (at 19 s). If
+  # panfrost probes first, the missing domain fails it at once with
+  # -ETIMEDOUT instead of deferring it, and the board has no GPU. Loaded
+  # from the initrd, the domain exists long before panfrost probes.
+  boot.initrd.kernelModules = [ "sun50i-h6-prcm-ppu" ];
 }
