@@ -11,6 +11,8 @@ The board runs mainline Linux 6.18 from nixpkgs. These modules add:
 - the onboard UWE5622 Wi-Fi, and its Bluetooth as an option, on Armbian's
   out-of-tree driver;
 - a fix for the CPU supply that stops random crashes under load;
+- a cooling map that slows the CPU down above 85 °C, which mainline
+  lacks;
 - HDMI, which mainline does not support on the H616, as an option;
 - the power key, U-Boot and an SD card image.
 
@@ -30,6 +32,7 @@ lock can carry a later 6.18 release.
 | PWR_ON (expansion)        | works: a short press powers off, a 1 s hold powers on      |
 | Wi-Fi (UWE5622)           | works on 5 GHz; 2.4 GHz not tested                         |
 | CPU frequency scaling     | works                                                      |
+| CPU temperature           | throttles from 85 °C                                       |
 | Bluetooth (UWE5622)       | works, with `bluetooth.enable`; A2DP audio to line out     |
 | HDMI                      | works at 1920x1080, with `hdmi.enable`; audio not tested   |
 | Video decode              | not tested                                                 |

@@ -110,6 +110,22 @@ clock cycled between 480 and 1416 MHz, without Wi-Fi traffic, never failed,
 even before the fix. This probably applies to all H618 boards with an
 AXP313A.
 
+## CPU temperature
+
+Mainline's H616 device tree gives the CPU's thermal zone two passive
+trips, at 60 and 70 °C, and no cooling map. So nothing slows the CPU down
+when it gets hot, and the next protection is the shutdown at 110 °C.
+Under four threads of video decode, the board reached 81 °C at 1416 MHz,
+and the CPU's cooling device stayed at state 0. The `cpu-cooling` overlay
+in [modules/board.nix](modules/board.nix) moves the 70 °C trip to 85 °C
+and maps it to the CPUs, as mainline does for the H6 and Armbian does for
+the H616.
+
+Tested with the trip lowered to 70 °C at run time (the trip temperatures
+are writable in sysfs): under four threads of x264 encoding, the cooling
+device went between states 1 and 3 of 7, the clock between 1104 and
+1320 MHz, and the temperature stayed between 72 and 76 °C.
+
 ## HDMI
 
 Mainline 6.18 has no display pipeline for the H616. `hdmi.enable` adds
