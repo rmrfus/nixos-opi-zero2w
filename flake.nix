@@ -55,9 +55,9 @@
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
 
-          # The parts the example leaves out: the board alone, and the board
-          # with the Wi-Fi. Only evaluated; the context is dropped so that
-          # nothing for aarch64 is built.
+          # The parts the example leaves out: the board alone, the board
+          # with the Wi-Fi, and HDMI and Bluetooth. Only evaluated; the
+          # context is dropped so that nothing for aarch64 is built.
           variant =
             parts:
             (lib.nixosSystem {
@@ -93,6 +93,10 @@
               (variant {
                 wifi.enable = false;
                 kernelBuildPlatform = "x86_64-linux";
+              })
+              (variant {
+                hdmi.enable = true;
+                bluetooth.enable = true;
               })
             ])
           );

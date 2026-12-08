@@ -126,6 +126,25 @@ At boot the first bind of the display pipeline fails with "Couldn't get
 the HDMI PHY", and a later one succeeds. This is a deferred probe, not an
 error.
 
+## Bluetooth
+
+`bluetooth.enable` builds the Bluetooth part of the UWE5622 driver,
+sprdbt_tty, which exposes the core as /dev/ttyBT0, and runs BlueZ's
+`btattach` on it (see [modules/bluetooth.nix](modules/bluetooth.nix)).
+Unblocking the core's rfkill switch powers it and sends it the PSKEY and RF
+settings from Armbian's firmware files.
+
+The firmware rejects the default link policy that the kernel derives from
+its features, and the kernel would then stop setting up hci0. Two patches
+from Armbian's kernel series let the setup go on.
+
+Every board has the same address, 6D:6D:8E:8E:8F:8F, which comes from the
+PSKEY file.
+
+Tested: hci0 comes up at boot, and a 20 s scan found 33 devices, BLE
+sensors among them, while the Wi-Fi stayed connected. Not tested: pairing,
+connections, audio, Wi-Fi and Bluetooth under load together.
+
 ## Known issues
 
 - **Ethernet link drops.** In one day, the link went down twice, for 1 to
@@ -136,8 +155,7 @@ error.
 - **Watchdog reset.** Once, after a hard lockup (before the CPU supply
   fix), the watchdog reset did not reset the board. Only a power cycle
   brought it back.
-- **Not done:** Bluetooth (not built), video decode (not tested), TV-out
-  (no mainline driver).
+- **Not done:** video decode (not tested), TV-out (no mainline driver).
 
 [support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
 [pr41]: https://github.com/armbian/uwe5622/pull/41

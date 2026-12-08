@@ -14,6 +14,7 @@ in
 {
   imports = [
     ./board.nix
+    ./bluetooth.nix
     ./expansion-board.nix
     ./hdmi.nix
     ./wifi.nix
@@ -24,6 +25,11 @@ in
       Orange Pi's expansion board on the 24-pin FPC: 100M Ethernet, two
       USB-A ports, the RJ45 LEDs, the IR receiver, KEY1/KEY2 and PWR_ON.
       Off by default: it drives PC15 and PC16 as the LED outputs'';
+
+    bluetooth.enable = lib.mkEnableOption ''
+      the onboard Bluetooth, on the UWE5622's BT core. Needs wifi.enable,
+      whose driver it shares. Turns hardware.bluetooth (BlueZ) on. Off by
+      default: it adds two kernel patches (modules/bluetooth.nix)'';
 
     hdmi.enable = lib.mkEnableOption ''
       HDMI on the mini-HDMI connector. Off by default: it adds 42 kernel
