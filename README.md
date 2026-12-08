@@ -1,0 +1,140 @@
+# nixos-opi-zero2w
+
+NixOS on the [Orange Pi Zero 2W][board] (Allwinner H618) and on Orange Pi's
+expansion board for it: 100M Ethernet, two USB-A ports, IR, line out and
+three keys on the 24-pin FPC.
+
+The board runs mainline Linux 6.18 from nixpkgs. These modules add:
+
+- the patches and the device tree overlay for the expansion board's
+  Ethernet, which mainline does not support;
+- the onboard UWE5622 Wi-Fi, on Armbian's out-of-tree driver;
+- a fix for the CPU supply that stops random crashes under load;
+- the power key, U-Boot and an SD card image.
+
+## Status
+
+Tested on the 4 GB board with nixos-26.05 and Linux 6.18.65. The flake's
+lock can carry a later 6.18 release.
+
+| Part                      | Status                                                     |
+| ------------------------- | ---------------------------------------------------------- |
+| Ethernet (expansion)      | works, 100M full duplex, a stable MAC from the SoC chip ID |
+| USB-A x2 (expansion)      | works                                                      |
+| RJ45 LEDs (expansion)     | works: green for link, yellow for traffic                  |
+| IR receiver (expansion)   | works                                                      |
+| Line out (expansion)      | works                                                      |
+| KEY1, KEY2 (expansion)    | works: `KEY_PROG1`, `KEY_PROG2`                            |
+| PWR_ON (expansion)        | works: a short press powers off, a 1 s hold powers on      |
+| Wi-Fi (UWE5622)           | works on 5 GHz; 2.4 GHz not tested                         |
+| CPU frequency scaling     | works                                                      |
+| Bluetooth (UWE5622)       | not built                                                  |
+| HDMI, video decode        | not tested                                                 |
+| TV-out (expansion)        | no mainline driver                                         |
+
+[HARDWARE.md](HARDWARE.md) tells how each part was tested, and lists the
+known issues.
+
+## Use
+
+Add the flake to your system's flake:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    opi-zero2w = {
+      url = "github:rmrfus/nixos-opi-zero2w";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs =
+    { nixpkgs, opi-zero2w, ... }:
+    {
+      nixosConfigurations.board = nixpkgs.lib.nixosSystem {
+        modules = [
+          opi-zero2w.nixosModules.sd-image
+          {
+            nixpkgs.hostPlatform = "aarch64-linux";
+            hardware.orangepi-zero2w = {
+              expansionBoard.enable = true;
+              kernelBuildPlatform = "x86_64-linux";
+            };
+            # The rest of your configuration.
+          }
+        ];
+      };
+    };
+}
+```
+
+`nixosModules.sd-image` includes `nixosModules.default` and adds what an SD
+card image needs: U-Boot and the generic aarch64 image layout. Use
+`nixosModules.default` alone if you do not build an image.
+
+| Option                                           | Default | Description                                                |
+| ------------------------------------------------ | ------- | ---------------------------------------------------------- |
+| `hardware.orangepi-zero2w.expansionBoard.enable` | `false` | The expansion board on the FPC                             |
+| `hardware.orangepi-zero2w.wifi.enable`           | `true`  | The onboard Wi-Fi                                          |
+| `hardware.orangepi-zero2w.kernelBuildPlatform`   | `null`  | Where to build the kernel and U-Boot; `null` is native     |
+
+The expansion board is off by default, because its LED outputs are pins
+that are free on a bare board.
+
+### Builds
+
+With the expansion board or the Wi-Fi on, the kernel is patched, so it is
+not in the binary cache. Set `kernelBuildPlatform = "x86_64-linux"` to
+cross-compile the kernel, its modules and U-Boot on an x86_64 machine: this
+takes minutes, and a native build under qemu emulation takes hours. The rest
+of the system stays native and comes from the binary cache.
+
+The system itself is still aarch64. The binary cache has most of it, but
+everything that depends on the patched kernel (the module tree, the initrd,
+the system and the image) is built locally. So the x86_64 machine needs
+aarch64 emulation (`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`) or
+a remote aarch64 builder.
+
+## SD card image
+
+The image of [examples/minimal.nix](examples/minimal.nix):
+
+```sh
+nix build github:rmrfus/nixos-opi-zero2w#sd-image
+zstdcat result/sd-image/*.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+On x86_64, this cross-compiles the kernel and needs aarch64 emulation or an
+aarch64 builder (see [Builds](#builds)); on aarch64, it builds natively.
+
+Log in as `nixos` on a local console: the serial console (UART0, 115200
+baud) or a screen and a keyboard. The password is empty there, and `nixos`
+can use sudo with no password, so set a password at the first login. sshd
+does not accept the empty password. To log in over ssh from the first boot,
+clone this repository, add your key to
+[examples/minimal.nix](examples/minimal.nix), and build the image from the
+clone with `nix build .#sd-image`.
+
+## License
+
+The Nix code and the documentation are under the [MIT license](LICENSE).
+The kernel patches in [patches/](patches) and the driver patches in
+[pkgs/uwe5622/](pkgs/uwe5622) are under GPL-2.0, as is the code they
+change. The device tree overlays in [dts/](dts) are under
+GPL-2.0-or-later OR MIT, as their SPDX headers say.
+
+## Credits
+
+- [Armbian][armbian]: the Ethernet patches, the UWE5622 driver port and its
+  firmware.
+- Orange Pi: the [schematics][support] of the board and the expansion
+  board, which this work depends on.
+- [invaliddayta/nixos-orangepi-zero2w][invaliddayta]: another NixOS flake
+  for the board, with HDMI and video decode, and without the expansion
+  board.
+
+[board]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-Zero-2W.html
+[support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
+[armbian]: https://github.com/armbian/build
+[invaliddayta]: https://github.com/invaliddayta/nixos-orangepi-zero2w

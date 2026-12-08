@@ -1,0 +1,127 @@
+# Hardware notes
+
+How each part was tested, what to know about it, and what is still wrong.
+The board under test: an Orange Pi Zero 2W with 4 GB of RAM, on the
+expansion board of Orange Pi's ZERO_2W_24PIN_EXTEND schematic (V1.0). The
+sheet numbers below refer to Orange Pi's [schematics][support].
+
+## The FPC
+
+Put the FPC in with its bare contacts facing the PCB, at both ends.
+
+If the cable is turned over, the board still boots and `eth0` still
+appears, because the EMAC and the PHY are both inside the SoC package. Only
+the twisted pairs, USB and 5 V go over the cable. The symptoms are:
+
+- `eth0` stays at NO-CARRIER;
+- a USB device in a USB-A port does not show in `lsusb` (the root hubs
+  show either way).
+
+A cable that is not fully seated makes the link go down and up.
+
+## Ethernet
+
+The PHY is an X-Powers AC300, on a second die inside the H618 package. It
+needs nine patches from Armbian, listed in
+[modules/expansion-board.nix](modules/expansion-board.nix).
+
+- Link: 100M full duplex. 200 pings of 1400 bytes, with no loss.
+- MAC address: derived from the SoC chip ID, so it does not change when you
+  write a new image.
+- Interface name: `eth0`. The RJ45 LED unit (`lan-leds.service`) uses this
+  name.
+
+## Power key (PWR_ON)
+
+The key connects to the PWRON pin of the AXP313A PMIC.
+
+- While the board runs, a short press sends `KEY_POWER`, and logind powers
+  off. TF-A then switches the PMIC off. This needs
+  `patches/input-axp20x-pek-add-axp313a.patch`: mainline has no driver for
+  the AXP313A power key.
+- While the board is off, hold the key for about a second to power it on. A
+  shorter press does nothing.
+
+Off is not unpowered. The PMIC switches only the SoC, DRAM, 1.8 V and
+VCC-IO rails. These stay powered:
+
+- VDD33, from a separate buck converter that is enabled directly from 5 V
+  (Zero 2W sheet 4). It supplies the SD card, the Wi-Fi and the 3.3 V pins
+  of the header.
+- 5 V, which includes the VBUS of the USB-A ports.
+
+So both red LEDs stay on after power-off: the one on the Zero 2W is on
+VDD33 (sheet 6), the one on the expansion board is on 5 V.
+
+## KEY1 and KEY2
+
+A resistor ladder into the LRADC. KEY1 sends `KEY_PROG1`, KEY2 sends
+`KEY_PROG2`. Nothing is bound to them.
+
+## Wi-Fi
+
+The UWE5622 has no mainline driver. This flake builds Armbian's port of the
+vendor driver, at the revision that Armbian's own 6.18 build uses, with two
+fixes ([armbian/uwe5622#41][pr41]):
+
+- The command buffers had no space for the 4-byte padding that the SDIO
+  transport sends. KASAN reported the overflow through swiotlb, which a
+  4 GB board uses.
+- `sprdwl_ng` dereferenced a NULL pointer when it loaded after a failed
+  probe of the transport.
+
+Other settings:
+
+- The firmware's power save is off, as in Armbian: it drops frames and
+  delays the first connection.
+- The kernel has `RESET_GPIO` off, as in Armbian. With it on, the radio
+  stays in reset (see [modules/wifi.nix](modules/wifi.nix)).
+- The MAC address comes from the radio's efuse and does not change.
+
+Tested on 5 GHz (VHT80, -39 dBm): more than 30 GB in both directions with
+no fault, after the CPU supply fix below. 2.4 GHz was not tested.
+
+If Wi-Fi and Ethernet are on the same subnet, the kernel answers ARP for
+either address on either port, and the strict reverse path filter of the
+NixOS firewall drops what comes in on the other port. This configuration
+makes each address answer only on its own port:
+
+```nix
+boot.kernel.sysctl = {
+  "net.ipv4.conf.all.arp_ignore" = 1;
+  "net.ipv4.conf.all.arp_announce" = 2;
+};
+networking.firewall.checkReversePath = "loose";
+```
+
+## CPU supply
+
+The CPU supply is DCDC2 of the AXP313A. Its driver and the board's device
+tree give it no ramp rate, so on a step up cpufreq raises the clock before
+the voltage has risen. Wi-Fi traffic moves the cores between the lowest and
+the highest operating point all the time. Under that load the board crashed
+after a few hundred MB: oopses with register contents that made no sense,
+hard lockups.
+
+The `vdd-cpu-ramp` overlay in [modules/board.nix](modules/board.nix) sets
+200 uV/us, the value that the vendor's Android device tree uses. With it,
+the crashes stopped. The mechanism is not fully known: stress-ng with the
+clock cycled between 480 and 1416 MHz, without Wi-Fi traffic, never failed,
+even before the fix. This probably applies to all H618 boards with an
+AXP313A.
+
+## Known issues
+
+- **Ethernet link drops.** In one day, the link went down twice, for 1 to
+  2 seconds each time. The switch saw it too, so the link really went down.
+  There were no CRC or frame errors on either side. Mechanical contact and
+  EEE (the AC300 does not support it) are not the cause, and the PHY driver
+  does not reset the PHY at run time. The cause is not known.
+- **Watchdog reset.** Once, after a hard lockup (before the CPU supply
+  fix), the watchdog reset did not reset the board. Only a power cycle
+  brought it back.
+- **Not done:** Bluetooth (not built), HDMI and video decode (not tested),
+  TV-out (no mainline driver).
+
+[support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
+[pr41]: https://github.com/armbian/uwe5622/pull/41
