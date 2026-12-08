@@ -36,7 +36,8 @@ lock can carry a later 6.18 release.
 | CPU temperature           | throttles from 85 °C                                       |
 | Bluetooth (UWE5622)       | works, with `bluetooth.enable`; A2DP audio to line out     |
 | HDMI                      | works at 1920x1080, with `hdmi.enable`; audio not tested   |
-| Video decode              | not tested                                                 |
+| GPU (Mali-G31)            | works (panfrost)                                           |
+| Video decode              | CPU only, no mainline driver; plays 720p                   |
 | TV-out (expansion)        | no mainline driver                                         |
 
 [HARDWARE.md](HARDWARE.md) tells how each part was tested, and lists the

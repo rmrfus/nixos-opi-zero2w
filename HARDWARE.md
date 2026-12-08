@@ -151,11 +151,32 @@ of the AXP313A, as on the Orange Pi Zero 3.
 
 Tested with a USB capture dongle (MS2109) on the connector: the kernel read
 its EDID, set 1920x1080, and the console and the login prompt showed on it.
-Not tested: a real monitor, other modes, HDMI audio, video decode.
+Not tested: a real monitor, other modes, HDMI audio.
 
 At boot the first bind of the display pipeline fails with "Couldn't get
 the HDMI PHY", and a later one succeeds. This is a deferred probe, not an
 error.
+
+## GPU and video
+
+panfrost drives the Mali-G31. Its power domain driver must come from the
+initrd, or panfrost fails at boot (see [modules/board.nix](modules/board.nix)).
+
+Mainline 6.18 has no driver for the H616's video engine, so the CPU
+decodes all video. With four threads, ffmpeg decoded these streams, in
+frames per second: H.264 at 720p 142, at 1080p 37, at 2160p 9; HEVC at
+1080p 37; VP9 at 1080p 56; AV1 at 1080p 34.
+
+Tested in sway on the HDMI output at 1920x1080, with sway rendering on
+the GPU:
+
+- VLC, 30 fps files, full screen: H.264 at 720p lost 1 % of its frames.
+  At 1080p, H.264 lost 28 %, VP9 29 % and HEVC 39 %. H.264 at 2160p
+  showed about 5 frames per second. AV1 at 1080p showed no frames.
+- Firefox, YouTube, a 24 fps film: YouTube sends AV1 by default, which is
+  too slow, and at 1080p only 8 frames per second were shown. With
+  `media.av1.enabled` set to false YouTube sends VP9: at 720p, 23 frames
+  per second were shown and 7 % were dropped; at 1080p, 16 and 31 %.
 
 ## Bluetooth
 
@@ -218,7 +239,7 @@ made before the patch keeps the old U-Boot until you write the new one
   There were no CRC or frame errors on either side. Mechanical contact and
   EEE (the AC300 does not support it) are not the cause, and the PHY driver
   does not reset the PHY at run time. The cause is not known.
-- **Not done:** video decode (not tested), TV-out (no mainline driver).
+- **Not done:** hardware video decode and TV-out (no mainline drivers).
 
 [support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
 [pr41]: https://github.com/armbian/uwe5622/pull/41
