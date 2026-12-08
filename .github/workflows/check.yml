@@ -1,0 +1,13 @@
+# Formatting, deadnix, and an evaluation of every package for both systems.
+# Nothing is built for aarch64: a kernel build does not fit a free runner.
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix flake check --all-systems
