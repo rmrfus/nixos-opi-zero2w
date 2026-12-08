@@ -153,7 +153,15 @@ timeout, which did not occur again. Over the encrypted link, L2CAP data
 (l2test) went at 1.2 Mbit/s in each direction, and TCP over PAN, to
 BlueZ's NAP server on the board, at 0.85 Mbit/s. TCP in both directions
 over the 5 GHz Wi-Fi and over PAN at the same time slowed neither link,
-and the board stayed up. Not tested: audio.
+and the board stayed up.
+
+An iPhone paired with the board and streamed music to it over A2DP, with
+AAC at 44.1 kHz. BlueALSA (NixOS's `hardware.alsa.enableBluetooth`, not
+part of this flake) played it on the line out, and the phone's volume
+keys worked. With `hardware.alsa`, the DAC and the line out were at about
+-21 dB after boot, which is barely audible: set both to full scale, for
+example with `amixer -c Codec sset 'Line Out' 100%` and the same for
+`DAC`.
 
 ## Reboot after a kernel panic
 
