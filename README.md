@@ -36,6 +36,7 @@ lock can carry a later 6.18 release.
 | CPU frequency scaling     | works                                                      |
 | Status LED (green)        | works; off by default, the dts sets no trigger             |
 | RTC                       | keeps time across a reboot, not across a power-off         |
+| SPI NOR flash (16 MB)     | works: read, erase, write; booting from it not tested      |
 | Sleep                     | does not work: no deep sleep, no Ethernet after s2idle     |
 | CPU temperature           | throttles from 85 °C                                       |
 | Bluetooth (UWE5622)       | works, with `bluetooth.enable`; A2DP audio to line out     |

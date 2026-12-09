@@ -153,6 +153,20 @@ RTC LDO powers it, and there is no battery.
 - The alarm works: a 15 s alarm (`rtcwake -m on`) raised the RTC
   interrupt. Waking from suspend was not tested.
 
+## SPI NOR flash
+
+The board has 16 MB of SPI NOR flash, JEDEC ID 5e 40 18, which the kernel
+has no entry for and drives as `spi-nor-generic`, from its SFDP tables
+(`mtd0`). It came with Orange Pi's factory image: Allwinner's boot0,
+U-Boot 2018.05, OP-TEE and a GPT. The boot ROM tries the microSD card
+first, so with a card in, the image on the flash is not used.
+
+- Reading the whole flash took 3.6 s, 4.4 MB/s.
+- Erasing it took 52 to 61 s. Writing 16 MB of random data took 44 s, and
+  the data read back was identical. The factory image, saved first, was
+  written back and read back identical.
+- Booting from the flash was not tested.
+
 ## Sleep
 
 No sleep state works.
