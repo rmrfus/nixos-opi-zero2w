@@ -139,7 +139,23 @@ Other settings:
 - The MAC address comes from the radio's efuse and does not change.
 
 Tested on 5 GHz (VHT80, -39 dBm): more than 30 GB in both directions with
-no fault, after the CPU supply fix below. 2.4 GHz was not tested.
+no fault, after the CPU supply fix below.
+
+Throughput over ssh to a host on the same LAN, with both directions on
+Wi-Fi, and no loss in 100 pings on either band:
+
+| Band    | Link                            | To the board | From the board |
+| ------- | ------------------------------- | ------------ | -------------- |
+| 5 GHz   | VHT80, MCS 9, 1 stream, -38 dBm | 121 Mbit/s   | 132 Mbit/s     |
+| 2.4 GHz | HT20, MCS 7, 1 stream, -34 dBm  | 36 Mbit/s    | 39 Mbit/s      |
+
+Once, after a restart of wpa_supplicant that moved it from 2.4 GHz back to
+5 GHz, the radio stopped transmitting. It stayed associated and its DHCP
+renewal went through; then frames still left the queue for the driver, but
+the driver's transmit counter stopped. `ip link set wlan0 down` and `up`
+brought it back. Seven more restarts did not reproduce it. When Ethernet is
+up on the same subnet, a check that pings the gateway does not notice this
+unless the ping is bound to wlan0.
 
 If Wi-Fi and Ethernet are on the same subnet, the kernel answers ARP for
 either address on either port, and the strict reverse path filter of the
@@ -424,6 +440,8 @@ made before the patch keeps the old U-Boot until you write the new one
 - **Sleep does not work** (see [Sleep](#sleep)).
 - **The USB mass storage gadget does not work** (see [USB
   gadget](#usb-gadget)).
+- **Wi-Fi stopped transmitting once** after a reconnect (see
+  [Wi-Fi](#wi-fi)).
 - **Not done:** TV-out (no mainline driver), and hardware decode of VP9
   and AV1 (Cedrus has none).
 

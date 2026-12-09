@@ -34,7 +34,7 @@ lock can carry a later 6.18 release.
 | Line out (expansion)      | works                                                      |
 | KEY1, KEY2 (expansion)    | works: `KEY_PROG1`, `KEY_PROG2`                            |
 | PWR_ON (expansion)        | works: a short press powers off, a 1 s hold powers on      |
-| Wi-Fi (UWE5622)           | works on 5 GHz; 2.4 GHz not tested                         |
+| Wi-Fi (UWE5622)           | works on 5 GHz and 2.4 GHz                                 |
 | CPU frequency scaling     | works                                                      |
 | Status LED (green)        | works; off by default, the dts sets no trigger             |
 | RTC                       | keeps time across a reboot, not across a power-off         |
