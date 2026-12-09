@@ -33,13 +33,24 @@ needs nine patches from Armbian, listed in
 - Interface name: `eth0`. The RJ45 LED unit (`lan-leds.service`) uses this
   name.
 
-## USB-A ports
+## USB
 
-A USB flash drive (Kingston DataTraveler 3.0, 8 GB) in a USB-A port came
-up at 480 Mbit/s as `usb-storage`. It read at 28 to 35 MB/s with direct
-I/O, about what USB 2.0 carries. A 737 MB image was written at 5.4 MB/s
-and read back identical. The drive was not measured on another host, so
-5.4 MB/s may be its own limit.
+Every USB port is USB 2.0: the H618 has no USB 3 controller.
+
+- A USB flash drive (Kingston DataTraveler 3.0, 8 GB) came up at
+  480 Mbit/s as `usb-storage` in a USB-A port of the expansion board, and
+  in the USB-C port that does not power the board, through a USB-C to
+  USB-A adapter. It read at 28 to 35 MB/s with direct I/O in either, about
+  what USB 2.0 carries. A 737 MB image was written at 5.4 MB/s and read
+  back identical. The drive was not measured on another host, so 5.4 MB/s
+  may be its own limit.
+- U-Boot boots from a USB drive in that USB-C port: `run bootcmd_usb0` at
+  its prompt, since by default it tries the microSD card first. It does
+  not see the expansion board's USB-A ports, which its device tree leaves
+  disabled. Debian 13's arm64 netinst image booted this way, through
+  U-Boot's EFI support and GRUB, to the installer on the serial console.
+  Its kernel, 6.12, found no network interface on the board.
+- The USB-C port that powers the board was not tested for data.
 
 ## Power key (PWR_ON)
 
