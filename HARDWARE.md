@@ -172,8 +172,11 @@ Linux: U-Boot has no display driver for the H616.
 panfrost drives the Mali-G31. Its power domain driver must come from the
 initrd, or panfrost fails at boot (see [modules/board.nix](modules/board.nix)).
 
-Mainline 6.18 has no driver for the H616's video engine, so the CPU
-decodes all video. With four threads, ffmpeg decoded these streams, in
+### Video decode on the CPU
+
+Without `videoDecode.enable`, the CPU decodes all video. With it, players
+that do not use GStreamer still decode on the CPU (see the next section).
+With four threads, ffmpeg decoded these streams, in
 frames per second: H.264 at 720p 142, at 1080p 37, at 2160p 9; HEVC at
 1080p 37; VP9 at 1080p 56; AV1 at 1080p 34.
 
@@ -187,6 +190,66 @@ the GPU:
   too slow, and at 1080p only 8 frames per second were shown. With
   `media.av1.enabled` set to false YouTube sends VP9: at 720p, 23 frames
   per second were shown and 7 % were dropped; at 1080p, 16 and 31 %.
+
+### Video decode on the video engine
+
+With `videoDecode.enable`, the Cedrus driver (mainline, in staging) decodes
+MPEG-2, H.264, H.265 and VP8 on the H616's video engine. It does not decode
+VP9 or AV1, so YouTube in a browser gains nothing from it.
+
+Cedrus is a stateless decoder: the application parses the stream and gives
+the driver one frame at a time through the V4L2 request API. In nixpkgs,
+only GStreamer does this, with the v4l2codecs decoders in gst-plugins-bad
+(`v4l2slh264dec` and the others). Their rank is above the software
+decoders', so playbin3 selects them without configuration, and so do
+`gst-play-1.0` and other players built on GStreamer. FFmpeg in nixpkgs has
+no hwaccel for the request API, so VLC, mpv and Firefox decode on the CPU.
+
+playbin, the older GStreamer playback element, does not start with these
+decoders: "DMABuf caps negotiated without the mandatory support of
+VideoMeta". playbin3 works. `gst-play-1.0` uses playbin3 unless it is given
+`--use-playbin2`.
+
+The decoder's buffers come from CMA. With the kernel's default of 32 MB,
+2160p failed with an allocation error, so the module sets `cma=256M`.
+Decoding 2160p H.264 used up to 193 MB of it. Movable pages still use the
+CMA area while the decoder does not need it.
+
+GStreamer decoded these 30 fps files to `fakesink` as fast as it could.
+The frames per second count every decoded frame:
+
+| Stream       | Frames per second | CPU, % of one core |
+| ------------ | ----------------- | ------------------ |
+| H.264 720p   | 280               | 40                 |
+| H.264 1080p  | 133               | 25                 |
+| H.264 2160p  | 32                | 17                 |
+| HEVC 1080p   | 311               | 56                 |
+| HEVC 2160p   | 86                | 28                 |
+| VP8 1080p    | 178               | 28                 |
+| MPEG-2 1080p | 163               | 50                 |
+
+Each frame was compared with FFmpeg's software decode of the same file.
+H.264 at 1080p and 2160p, HEVC at 1080p and 2160p and VP8 at 1080p were
+bit-exact over the whole file. MPEG-2 differed in every frame, with a PSNR
+of 61.9 dB or more: MPEG-2 lets decoders differ in the inverse DCT.
+
+Played in sway on the HDMI output at 1920x1080, through playbin3, with the
+frames shown on time:
+
+| Stream      | waylandsink                     | glimagesink                     |
+| ----------- | ------------------------------- | ------------------------------- |
+| H.264 1080p | 30 fps, 4 dropped, CPU 46 %     | 30 fps, 0 dropped, CPU 55 %     |
+| HEVC 1080p  | 30 fps, 4 dropped, CPU 47 %     | 30 fps, 0 dropped, CPU 67 %     |
+| HEVC 2160p  | 30 fps, 4 dropped, CPU 59 %     | 30 fps, 0 dropped, CPU 102 %    |
+| H.264 2160p | about 1 fps                     | about 1 fps                     |
+
+CPU is in % of one core. H.264 at 2160p does not play: the engine decodes
+it at 32 fps when nothing is shown, but at 22 to 24 fps when waylandsink
+shows it as fast as it can. With the frames shown on time, GStreamer then
+drops frames until about one frame per second is shown.
+
+Not tested: 10-bit HEVC, interlaced streams, `kmssink` without a
+compositor.
 
 ## Bluetooth
 
@@ -249,7 +312,11 @@ made before the patch keeps the old U-Boot until you write the new one
   There were no CRC or frame errors on either side. Mechanical contact and
   EEE (the AC300 does not support it) are not the cause, and the PHY driver
   does not reset the PHY at run time. The cause is not known.
-- **Not done:** hardware video decode and TV-out (no mainline drivers).
+- **H.264 at 2160p does not play** on the video engine, at about 1 frame
+  per second (see [Video decode on the video
+  engine](#video-decode-on-the-video-engine)).
+- **Not done:** TV-out (no mainline driver), and hardware decode of VP9
+  and AV1 (Cedrus has none).
 
 [support]: http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-Zero-2W.html
 [pr41]: https://github.com/armbian/uwe5622/pull/41
