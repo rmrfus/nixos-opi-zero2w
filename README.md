@@ -34,6 +34,8 @@ lock can carry a later 6.18 release.
 | PWR_ON (expansion)        | works: a short press powers off, a 1 s hold powers on      |
 | Wi-Fi (UWE5622)           | works on 5 GHz; 2.4 GHz not tested                         |
 | CPU frequency scaling     | works                                                      |
+| Status LED (green)        | works; off by default, the dts sets no trigger             |
+| RTC                       | keeps time across a reboot, not across a power-off         |
 | CPU temperature           | throttles from 85 °C                                       |
 | Bluetooth (UWE5622)       | works, with `bluetooth.enable`; A2DP audio to line out     |
 | HDMI                      | works at 1920x1080, with `hdmi.enable`; audio not tested   |

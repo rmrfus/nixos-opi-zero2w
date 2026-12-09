@@ -125,6 +125,34 @@ clock cycled between 480 and 1416 MHz, without Wi-Fi traffic, never failed,
 even before the fix. This probably applies to all H618 boards with an
 AXP313A.
 
+## Status LED
+
+The board's green LED is on PC13 (`green:status`); it blinked with the
+heartbeat trigger. The board's dts sets no trigger for it, so it stays
+off. The red LED is wired to the 3.3 V supply and cannot be switched.
+
+## RTC
+
+The RTC runs from the SoC's internal RC oscillator, which the kernel
+calibrates against the 24 MHz crystal: the board has no 32.768 kHz crystal,
+and the H616's RTC driver in mainline has no support for one. The PMIC's
+RTC LDO powers it, and there is no battery.
+
+- A reboot keeps the time: after one, the time the kernel read from the
+  RTC was less than a second off.
+- A power-off loses it, even with the power cable connected: after
+  `systemctl poweroff` and two minutes off, the kernel read
+  1970-01-02 00:00:14. systemd then moves the clock forward to the time of
+  the last shutdown (`/var/lib/systemd/timesync/clock`), so until
+  timesyncd reaches an NTP server the clock is behind by the time the board
+  was off.
+- While the board runs, the kernel writes the system time to the RTC once
+  NTP has synchronised it (`RTC_SYSTOHC`). Between writes, the RTC fell
+  behind the system clock by 14.6 ppm, about 1.3 s a day (35 minutes,
+  idle).
+- The alarm works: a 15 s alarm (`rtcwake -m on`) raised the RTC
+  interrupt. Waking from suspend was not tested.
+
 ## CPU temperature
 
 Mainline's H616 device tree gives the CPU's thermal zone two passive
