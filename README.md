@@ -28,6 +28,7 @@ lock can carry a later 6.18 release.
 | Ethernet (expansion)      | works, 100M full duplex, a stable MAC from the SoC chip ID |
 | USB-A x2 (expansion)      | works                                                      |
 | USB-C host (board)        | works; U-Boot boots from a USB drive in it                 |
+| USB-C gadget (power port) | NCM Ethernet works; mass storage does not                  |
 | RJ45 LEDs (expansion)     | works: green for link, yellow for traffic                  |
 | IR receiver (expansion)   | works                                                      |
 | Line out (expansion)      | works                                                      |

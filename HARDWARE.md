@@ -50,7 +50,31 @@ Every USB port is USB 2.0: the H618 has no USB 3 controller.
   disabled. Debian 13's arm64 netinst image booted this way, through
   U-Boot's EFI support and GRUB, to the installer on the serial console.
   Its kernel, 6.12, found no network interface on the board.
-- The USB-C port that powers the board was not tested for data.
+- The USB-C port that powers the board is the OTG port, used as a USB
+  device: see [USB gadget](#usb-gadget).
+
+## USB gadget
+
+The USB-C port that powers the board is wired to the MUSB controller, which
+the device tree sets to peripheral mode, so the board can be a USB device.
+Tested with a configfs gadget, the board powered from a PC's USB-A port
+through a USB 2.0 cable:
+
+- The board enumerated at 480 Mbit/s.
+- **NCM Ethernet works.** No loss in 40 pings, round trip 2 ms. Over ssh,
+  107 Mbit/s from the PC and 158 Mbit/s to it.
+- **Mass storage does not work.** Reads stall at random until the host
+  gives up on the command after 30 s and resets the device; with those
+  retries, a 256 MiB read came back identical, at 1 to 19 MB/s depending
+  on the run. Writes hang: the first write command never completes, and
+  the host resets the device until it takes it offline. Mass storage alone
+  behaved the same as next to NCM, and so did a second cable on another
+  port of the PC; the PC logged no USB transaction errors. Since NCM moves
+  data both ways over the same port, the cause is more likely in the driver
+  than in the hardware. Not investigated.
+- An ACM serial port as a third function, next to NCM and mass storage,
+  did not fit: the kernel reported "unable to autoconfigure all endpoints"
+  (-524).
 
 ## Power key (PWR_ON)
 
@@ -398,6 +422,8 @@ made before the patch keeps the old U-Boot until you write the new one
   per second (see [Video decode on the video
   engine](#video-decode-on-the-video-engine)).
 - **Sleep does not work** (see [Sleep](#sleep)).
+- **The USB mass storage gadget does not work** (see [USB
+  gadget](#usb-gadget)).
 - **Not done:** TV-out (no mainline driver), and hardware decode of VP9
   and AV1 (Cedrus has none).
 
