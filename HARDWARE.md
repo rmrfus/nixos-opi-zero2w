@@ -153,6 +153,25 @@ RTC LDO powers it, and there is no battery.
 - The alarm works: a 15 s alarm (`rtcwake -m on`) raised the RTC
   interrupt. Waking from suspend was not tested.
 
+## Sleep
+
+No sleep state works.
+
+- Suspend to RAM is not offered: the kernel offers only s2idle, in which
+  the CPUs idle and the devices are suspended, because the TF-A firmware
+  does not support PSCI SYSTEM_SUSPEND.
+- With systemd's runtime watchdog on (`RuntimeWatchdogSec`), s2idle longer
+  than 16 s resets the board. The SoC watchdog keeps counting in s2idle,
+  because its driver has no suspend handling, and 16 s is its longest
+  timeout. A 20 s s2idle ended in a reset.
+- After a 10 s s2idle, woken by the RTC alarm, the Ethernet did not
+  resume ("EMAC reset timeout"), and the board could not be reached until
+  it was power cycled. The Wi-Fi, Bluetooth and USB OTG drivers suspended
+  and resumed without errors; whether they worked after the resume was not
+  checked.
+- Hibernation was not tested: it needs swap on a disk, and the test board
+  has swap on zram only.
+
 ## CPU temperature
 
 Mainline's H616 device tree gives the CPU's thermal zone two passive
@@ -343,6 +362,7 @@ made before the patch keeps the old U-Boot until you write the new one
 - **H.264 at 2160p does not play** on the video engine, at about 1 frame
   per second (see [Video decode on the video
   engine](#video-decode-on-the-video-engine)).
+- **Sleep does not work** (see [Sleep](#sleep)).
 - **Not done:** TV-out (no mainline driver), and hardware decode of VP9
   and AV1 (Cedrus has none).
 
