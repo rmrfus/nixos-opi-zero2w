@@ -26,10 +26,20 @@ needs nine patches from Armbian, listed in
 [modules/expansion-board.nix](modules/expansion-board.nix).
 
 - Link: 100M full duplex. 200 pings of 1400 bytes, with no loss.
+- Throughput: 91 Mbit/s in each direction, over ssh to a host on the same
+  LAN, close to the 94 Mbit/s that TCP gets out of 100M.
 - MAC address: derived from the SoC chip ID, so it does not change when you
   write a new image.
 - Interface name: `eth0`. The RJ45 LED unit (`lan-leds.service`) uses this
   name.
+
+## USB-A ports
+
+A USB flash drive (Kingston DataTraveler 3.0, 8 GB) in a USB-A port came
+up at 480 Mbit/s as `usb-storage`. It read at 28 to 35 MB/s with direct
+I/O, about what USB 2.0 carries. A 737 MB image was written at 5.4 MB/s
+and read back identical. The drive was not measured on another host, so
+5.4 MB/s may be its own limit.
 
 ## Power key (PWR_ON)
 
