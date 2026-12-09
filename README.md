@@ -15,6 +15,7 @@ The board runs mainline Linux 6.18 from nixpkgs. These modules add:
   lacks;
 - line out with its DAC unmuted, which PipeWire does not do;
 - HDMI, which mainline does not support on the H616, as an option;
+- hardware video decode on the H616's video engine, as an option;
 - the power key, U-Boot and an SD card image.
 
 ## Status
@@ -37,7 +38,7 @@ lock can carry a later 6.18 release.
 | Bluetooth (UWE5622)       | works, with `bluetooth.enable`; A2DP audio to line out     |
 | HDMI                      | works at 1920x1080, with `hdmi.enable`; audio not tested   |
 | GPU (Mali-G31)            | works (panfrost)                                           |
-| Video decode              | CPU only, no mainline driver; plays 720p                   |
+| Video decode              | H.264, H.265, VP8, MPEG-2 with `videoDecode.enable`        |
 | TV-out (expansion)        | no mainline driver                                         |
 
 [HARDWARE.md](HARDWARE.md) tells how each part was tested, and lists the
@@ -87,11 +88,13 @@ card image needs: U-Boot and the generic aarch64 image layout. Use
 | `hardware.orangepi-zero2w.wifi.enable`           | `true`  | The onboard Wi-Fi                                          |
 | `hardware.orangepi-zero2w.hdmi.enable`           | `false` | HDMI on the mini-HDMI connector                            |
 | `hardware.orangepi-zero2w.bluetooth.enable`      | `false` | The onboard Bluetooth; needs the Wi-Fi                     |
+| `hardware.orangepi-zero2w.videoDecode.enable`    | `false` | Hardware video decode, for GStreamer                       |
 | `hardware.orangepi-zero2w.kernelBuildPlatform`   | `null`  | Where to build the kernel and U-Boot; `null` is native     |
 
 The expansion board is off by default, because its LED outputs are pins
 that are free on a bare board. HDMI is off by default, because it adds 42
-kernel patches, and Bluetooth, because it adds two.
+kernel patches, and Bluetooth, because it adds two. Video decode is off
+by default because it adds two kernel patches and raises CMA to 256 MB.
 
 ### Builds
 
@@ -155,8 +158,8 @@ GPL-2.0-or-later OR MIT, as their SPDX headers say.
 
 ## Credits
 
-- [Armbian][armbian]: the Ethernet patches, the UWE5622 driver port and its
-  firmware.
+- [Armbian][armbian]: the Ethernet, HDMI and video engine patches, the
+  UWE5622 driver port and its firmware.
 - Orange Pi: the [schematics][support] of the board and the expansion
   board, which this work depends on.
 - [invaliddayta/nixos-orangepi-zero2w][invaliddayta]: another NixOS flake

@@ -17,6 +17,7 @@ in
     ./bluetooth.nix
     ./expansion-board.nix
     ./hdmi.nix
+    ./video-decode.nix
     ./wifi.nix
   ];
 
@@ -34,6 +35,11 @@ in
     hdmi.enable = lib.mkEnableOption ''
       HDMI on the mini-HDMI connector. Off by default: it adds 42 kernel
       patches (modules/hdmi.nix)'';
+
+    videoDecode.enable = lib.mkEnableOption ''
+      hardware video decode on the video engine (Cedrus): MPEG-2, H.264,
+      H.265 and VP8, through the V4L2 request API. Off by default: it adds
+      two kernel patches (modules/video-decode.nix)'';
 
     wifi.enable = lib.mkOption {
       type = lib.types.bool;
